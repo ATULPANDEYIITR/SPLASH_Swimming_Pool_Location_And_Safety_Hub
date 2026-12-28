@@ -1,21 +1,29 @@
-﻿"""Application service layer for SPLASH_Swimming_Pool_Location_And_Safety_Hub."""
+"""Backward-compatible in-memory service from the original scaffold."""
 from .models import ProjectRecord
 
-class ProjectService:
-    """Small in-memory service; replace the repository with durable storage as needed."""
-    def __init__(self):
-        self._records = {}
 
-    def create(self, payload):
-        record = ProjectRecord(data=dict(payload))
-        self._records[record.id] = record
+class ProjectService:
+    """Small in-memory service; production domain data uses SQLite repositories."""
+
+    def __init__(self) -> None:
+        self._records: dict[str, ProjectRecord] = {}
+
+    @staticmethod
+    def _public(record: ProjectRecord) -> dict:
         return {"id": record.id, **record.data}
 
-    def get(self, record_id):
+    def create(self, payload: dict) -> dict:
+        if not isinstance(payload, dict) or not payload:
+            raise ValueError("payload must be a non-empty dictionary")
+        record = ProjectRecord(data=payload)
+        self._records[record.id] = record
+        return self._public(record)
+
+    def get(self, record_id: str) -> dict:
         record = self._records.get(record_id)
         if record is None:
             raise KeyError(f"Record not found: {record_id}")
-        return {"id": record.id, **record.data}
+        return self._public(record)
 
-    def list(self):
-        return [{"id": r.id, **r.data} for r in self._records.values()]
+    def list(self) -> list[dict]:
+        return [self._public(record) for record in self._records.values()]

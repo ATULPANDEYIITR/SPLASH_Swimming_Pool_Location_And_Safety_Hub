@@ -1,0 +1,32 @@
+services:
+  splash-api:
+    build: .
+    image: splash-api:local
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      SPLASH_ENV: production
+      SPLASH_DATABASE_PATH: /data/splash.sqlite3
+      SPLASH_API_KEY: ${SPLASH_API_KEY:?Set SPLASH_API_KEY to a random value of at least 32 characters}
+      SPLASH_VERIFICATION_TTL_DAYS: ${SPLASH_VERIFICATION_TTL_DAYS:-180}
+      SPLASH_MAX_SEARCH_RADIUS_KM: ${SPLASH_MAX_SEARCH_RADIUS_KM:-200}
+    volumes:
+      - splash-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  splash-data:
+    name: splash-data

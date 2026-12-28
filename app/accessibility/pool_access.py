@@ -1,19 +1,29 @@
-﻿"""pool_access module for SPLASH_Swimming_Pool_Location_And_Safety_Hub.
-
-Project purpose: Helps families find public and private swimming facilities, review accessibility and published safety information, and check session availability.
-
-This module is an extension point for the domain capability represented by
-its filename. Keep business rules here and expose stable functions to the
-service layer. Validate inputs at module boundaries.
-"""
+"""Reusable accessibility-profile evaluation helpers."""
 from __future__ import annotations
 
-def validate_payload(payload: dict) -> dict:
-    """Return a defensive copy of a non-empty mapping."""
-    if not isinstance(payload, dict) or not payload:
-        raise ValueError("payload must be a non-empty dictionary")
-    return dict(payload)
+ACCESSIBILITY_FIELDS = (
+    "step_free_entry", "pool_lift", "ramp_entry", "accessible_changing_room",
+    "accessible_toilet", "accessible_parking", "staff_assistance",
+)
 
-def health_check() -> dict:
-    """Return a minimal status response."""
-    return {"module": "pool_access", "status": "ok"}
+
+def supported_access_features(profile: dict) -> list[str]:
+    """Return positively reported features; unknown values are never treated as yes."""
+    if not isinstance(profile, dict):
+        raise ValueError("profile must be a mapping")
+    unknown = set(profile) - set(ACCESSIBILITY_FIELDS) - {"notes"}
+    if unknown:
+        raise ValueError(f"unsupported accessibility fields: {', '.join(sorted(unknown))}")
+    for key, value in profile.items():
+        if key in ACCESSIBILITY_FIELDS and value not in (True, False, None):
+            raise ValueError(f"{key} must be true, false, or unknown")
+    return [key for key in ACCESSIBILITY_FIELDS if profile.get(key) is True]
+
+
+def meets_access_requirements(profile: dict, required_features: list[str]) -> bool:
+    """Check that every requested feature is explicitly reported as available."""
+    unknown = set(required_features) - set(ACCESSIBILITY_FIELDS)
+    if unknown:
+        raise ValueError(f"unsupported required features: {', '.join(sorted(unknown))}")
+    available = set(supported_access_features(profile))
+    return set(required_features).issubset(available)

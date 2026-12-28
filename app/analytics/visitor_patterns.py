@@ -1,19 +1,18 @@
-﻿"""visitor_patterns module for SPLASH_Swimming_Pool_Location_And_Safety_Hub.
+"""Privacy-first facility supply analytics; no visitor-level tracking is collected."""
 
-Project purpose: Helps families find public and private swimming facilities, review accessibility and published safety information, and check session availability.
 
-This module is an extension point for the domain capability represented by
-its filename. Keep business rules here and expose stable functions to the
-service layer. Validate inputs at module boundaries.
-"""
-from __future__ import annotations
-
-def validate_payload(payload: dict) -> dict:
-    """Return a defensive copy of a non-empty mapping."""
-    if not isinstance(payload, dict) or not payload:
-        raise ValueError("payload must be a non-empty dictionary")
-    return dict(payload)
-
-def health_check() -> dict:
-    """Return a minimal status response."""
-    return {"module": "visitor_patterns", "status": "ok"}
+def summarise_pool_supply(pool_records: list[dict]) -> dict:
+    """Summarise a supplied pool catalogue without retaining personal identifiers."""
+    if not isinstance(pool_records, list):
+        raise ValueError("pool_records must be a list")
+    by_city: dict[str, int] = {}
+    by_type: dict[str, int] = {}
+    for record in pool_records:
+        if not isinstance(record, dict):
+            raise ValueError("every pool record must be a mapping")
+        city = str(record.get("city") or "Unknown")
+        facility_type = str(record.get("facility_type") or "other")
+        by_city[city] = by_city.get(city, 0) + 1
+        by_type[facility_type] = by_type.get(facility_type, 0) + 1
+    return {"total_pools": len(pool_records), "pools_by_city": dict(sorted(by_city.items())),
+            "pools_by_type": dict(sorted(by_type.items()))}
