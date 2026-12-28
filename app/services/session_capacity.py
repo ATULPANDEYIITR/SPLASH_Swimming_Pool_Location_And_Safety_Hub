@@ -1,19 +1,11 @@
-﻿"""session_capacity module for SPLASH_Swimming_Pool_Location_And_Safety_Hub.
+"""Session capacity calculations shared by API and application services."""
 
-Project purpose: Helps families find public and private swimming facilities, review accessibility and published safety information, and check session availability.
 
-This module is an extension point for the domain capability represented by
-its filename. Keep business rules here and expose stable functions to the
-service layer. Validate inputs at module boundaries.
-"""
-from __future__ import annotations
-
-def validate_payload(payload: dict) -> dict:
-    """Return a defensive copy of a non-empty mapping."""
-    if not isinstance(payload, dict) or not payload:
-        raise ValueError("payload must be a non-empty dictionary")
-    return dict(payload)
-
-def health_check() -> dict:
-    """Return a minimal status response."""
-    return {"module": "session_capacity", "status": "ok"}
+def available_capacity(capacity: int, reserved_seats: int) -> int:
+    if isinstance(capacity, bool) or isinstance(reserved_seats, bool):
+        raise ValueError("capacity values must be integers")
+    if not isinstance(capacity, int) or not isinstance(reserved_seats, int):
+        raise ValueError("capacity values must be integers")
+    if capacity < 0 or reserved_seats < 0 or reserved_seats > capacity:
+        raise ValueError("reserved_seats must be between zero and capacity")
+    return capacity - reserved_seats
